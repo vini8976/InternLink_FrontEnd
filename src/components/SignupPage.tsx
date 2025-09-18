@@ -40,29 +40,48 @@ export function SignupPage({ onNavigate, onLogin }: SignupPageProps) {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (formData.password !== formData.confirmPassword) {
-      setPasswordMatch(false);
-      return;
+ const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  if (formData.password !== formData.confirmPassword) {
+    setPasswordMatch(false);
+    return;
+  }
+
+  setIsLoading(true);
+
+  try {
+    const response = await fetch("http://localhost:5000/api/auth/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        organization: formData.organization,
+        password: formData.password,
+        userType  
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to register");
     }
 
-    setIsLoading(true);
+    // success: login the user
+    onLogin(userType, data.user);
+  } catch (err: any) {
+    console.error(err.message);
+    alert(err.message);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
-    // Simulate API call
-    setTimeout(() => {
-      const userData = {
-        email: formData.email,
-        name: formData.fullName,
-        organization: formData.organization,
-        userType
-      };
-      
-      onLogin(userType, userData);
-      setIsLoading(false);
-    }, 1500);
-  };
 
   const handleGoogleSignUp = () => {
     setIsLoading(true);

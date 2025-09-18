@@ -24,17 +24,30 @@ export function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulate API call
-    setTimeout(() => {
-      const userData = {
-        email,
-        name: userType === 'recruiter' ? 'Recruiter Name' : 'Student Name',
-        userType
-      };
-      
-      onLogin(userType, userData);
-      setIsLoading(false);
-    }, 1000);
+      try{
+        const res = await fetch('http://localhost:5000/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Login failed');
+        }
+        localStorage.setItem('token', data.token);
+        const userData = {
+          email,
+          userType,
+        };
+        onLogin(userType, userData);
+      }
+      catch(err: any){
+        alert(err.message);
+      } finally {
+        setIsLoading(false);
+      }
   };
 
   const handleGoogleSignIn = () => {
