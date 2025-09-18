@@ -23,18 +23,48 @@ export function LoginPage({ onNavigate, onLogin }: LoginPageProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    try {
+      const res = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        // include the UI-selected userType so backend can return role-specific user data
+        body: JSON.stringify({ email, password, userType }),
+      });
 
-    // Simulate API call
-    setTimeout(() => {
-      const userData = {
-        email,
-        name: userType === 'recruiter' ? 'Recruiter Name' : 'Student Name',
-        userType
+      const data = await res.json();
+
+      if (!res.ok) {
+        // API should return a helpful message in data.message
+        throw new Error(data?.message || 'Login failed');
+      }
+
+      // Save token if provided
+      if (data?.token) {
+        localStorage.setItem('token', data.token);
+      }
+
+      // Backend might return the user object under `user` or `userData` or directly
+      const userFromApi = data?.user || data?.userData || data;
+
+      // Build a normalized user object expected by App.handleLogin
+      const normalizedUser = {
+        email: userFromApi?.email || email,
+        name: userFromApi?.name || (userType === 'recruiter' ? 'Recruiter' : 'Student'),
+        organization: userFromApi?.organization,
+        // Prefer server-provided userType if available, otherwise fall back to UI selection
+        userType: (userFromApi?.userType as 'recruiter' | 'candidate') || userType,
       };
-      
-      onLogin(userType, userData);
+
+      // Notify parent (App) that login succeeded with normalized data
+      onLogin(normalizedUser.userType, normalizedUser);
+    } catch (err: any) {
+      // Show a user-friendly error; keep the alert for now
+      alert(err?.message || 'An unexpected error occurred during login');
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   const handleGoogleSignIn = () => {
